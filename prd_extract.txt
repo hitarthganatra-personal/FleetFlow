@@ -1,0 +1,469 @@
+FleetFlow
+Modular Fleet & Logistics Management System
+PRODUCT REQUIREMENTS DOCUMENT (PRD)
+Version 1.0  |  Confidential
+February 2026
+1. Executive Summary
+FleetFlow is a centralized, rule-based fleet and logistics management web platform designed to replace fragmented manual logbooks and disconnected spreadsheets with a unified digital hub. The system manages the complete lifecycle of a delivery fleet — from vehicle onboarding and trip dispatching to maintenance tracking, driver compliance, and financial analytics.
+The platform serves five distinct user personas — Admin, Fleet Manager, Dispatcher, Safety Officer, and Financial Analyst — each with scoped permissions and tailored workflows. FleetFlow enforces intelligent business rules (such as blocking overloaded trips and expired-license drivers), automates status transitions, and surfaces actionable analytics to reduce operational costs and improve fleet utilization.
+2. Product Objectives
+Eliminate manual logbooks with a structured digital-first approach to fleet data management.
+Enforce compliance through automated rules: cargo weight limits, license validity checks, and maintenance-triggered status locking.
+Provide real-time visibility into vehicle and driver availability across the entire operation.
+Generate financial insights — cost-per-km, fuel efficiency, vehicle ROI — to drive smarter procurement and operational decisions.
+Support modular role-based access so each user only sees what they need, reducing cognitive overhead and security risk.
+3. User Roles & Responsibilities
+FleetFlow defines five system roles. Every action, screen access, and data permission is governed by Role-Based Access Control (RBAC). Below is a comprehensive breakdown of what each role can see and do.
+3.1 Admin
+The Admin is the system superuser. This role is typically held by the IT lead or operations head. The Admin has unrestricted access to all modules and is responsible for system configuration and user management.
+Permissions & Capabilities:
+Create, edit, suspend, or delete user accounts for all roles.
+Assign and modify roles — promote a Dispatcher to Fleet Manager, for example.
+Configure system-wide settings: company name, logo, currency unit, fuel measurement unit (liters/gallons), and weight unit (kg/tons).
+Access all 8 system pages without restriction.
+View the full audit log of all actions performed by all users.
+Override system flags — e.g., manually override an "In Shop" lock in exceptional circumstances with a logged reason.
+Export any data set from any module.
+Manage integration keys and API tokens (for future integrations).
+3.2 Fleet Manager
+The Fleet Manager is the operational backbone of the system. They oversee the health and availability of all physical assets (vehicles) and have broad visibility across trips and schedules.
+Permissions & Capabilities:
+Full access to the Vehicle Registry: add new vehicles, update details (capacity, odometer, model), and toggle "Out of Service" status for retired assets.
+Full access to Maintenance & Service Logs: log new service events (oil changes, tire replacements, engine repairs), which automatically flips vehicle status to "In Shop."
+Read access to the Trip Dispatcher module — can view all active, pending, and completed trips but cannot create or modify them.
+Read access to Driver Performance & Safety Profiles — can view license expiry dates and safety scores to assess driver-vehicle compatibility.
+Read and download access to Operational Analytics & Financial Reports.
+Receive dashboard alerts for upcoming maintenance schedules and vehicles approaching high-odometer thresholds.
+Cannot manage user accounts or modify system settings.
+3.3 Dispatcher
+The Dispatcher is the operational executor. They are responsible for matching available vehicles and drivers to incoming cargo orders and managing the full trip lifecycle from creation to completion.
+Permissions & Capabilities:
+Full access to the Trip Dispatcher & Management module: create new trips, assign vehicles and drivers, update trip status, and mark trips as completed or cancelled.
+When creating a trip, the Dispatcher can only see vehicles with status "Available" (not "In Shop" or "On Trip") and drivers with status "On Duty" and a valid, non-expired license.
+The system will block trip creation if the entered Cargo Weight exceeds the selected vehicle's Max Load Capacity, displaying a clear validation error.
+Can update the trip lifecycle: Draft → Dispatched → Completed → Cancelled.
+Read access to the Vehicle Registry to check vehicle types and capacities.
+Read access to Driver Profiles to check driver status and assigned vehicle category clearances.
+Cannot add vehicles, log maintenance, manage users, or view financial reports.
+3.4 Safety Officer
+The Safety Officer is the compliance guardian. Their focus is entirely on the human element — ensuring drivers are legally permitted to operate and maintaining a record of performance and safety incidents.
+Permissions & Capabilities:
+Full access to the Driver Performance & Safety Profiles module.
+Add new driver profiles with license number, expiry date, vehicle category clearances, and contact details.
+Update driver status: On Duty, Off Duty, or Suspended.
+View and record safety scores based on incidents, harsh braking events, or reported violations.
+Track license expiry — the system auto-flags drivers whose licenses expire within 30 days.
+A driver with an expired license is automatically blocked from trip assignment system-wide.
+Read access to the Trip Dispatcher module — can view which driver is on which trip.
+Read access to Maintenance Logs to cross-reference vehicle incidents with driver assignments.
+Can export driver compliance reports as PDF or CSV.
+Cannot add vehicles, create trips, manage users, or modify financial data.
+3.5 Financial Analyst
+The Financial Analyst has a read-heavy role focused entirely on cost tracking and financial performance. They consume data produced by all other modules to generate actionable financial intelligence.
+Permissions & Capabilities:
+Full access to the Expense & Fuel Logging module: add fuel refill records (liters, cost, date, trip ID), and log additional expenses per vehicle.
+Full access to the Operational Analytics & Financial Reports module.
+View Fuel Efficiency (km/L) per vehicle.
+View Vehicle ROI: (Revenue − (Maintenance + Fuel)) / Acquisition Cost.
+View Total Operational Cost per vehicle (automated sum of fuel logs + maintenance logs).
+Identify "loss-makers" — vehicles whose costs exceed their revenue contribution.
+Generate monthly financial summaries exportable as PDF or Excel.
+Read access to Maintenance Logs to audit service costs.
+Read access to Trip Logs to reconcile revenue per trip.
+Cannot add vehicles, manage drivers, create trips, or manage user accounts.
+3.6 Role Permission Matrix
+Module
+Admin
+Fleet Mgr
+Dispatcher
+Safety Ofcr
+Fin. Analyst
+Login & Auth
+Full
+Full
+Full
+Full
+Full
+Main Dashboard
+Full
+Full
+View
+View
+View
+Vehicle Registry
+Full
+Full
+Read
+Read
+Read
+Trip Dispatcher
+Full
+Read
+Full
+Read
+Read
+Maintenance Logs
+Full
+Full
+None
+Read
+Read
+Expense & Fuel Log
+Full
+Read
+None
+None
+Full
+Driver Profiles
+Full
+Read
+Read
+Full
+None
+Analytics & Reports
+Full
+Full
+None
+Export
+Full
+User Management
+Full
+None
+None
+None
+None
+System Settings
+Full
+None
+None
+None
+None
+4. System Pages — Detailed Specifications
+Page 1: Login & Authentication
+Entry point for all users. The login page is the only publicly accessible route — all other pages are protected.
+UI Elements:
+Company logo and "FleetFlow" branding at the top center.
+Email field and Password field with show/hide toggle.
+"Remember Me" checkbox.
+"Forgot Password" link → triggers email-based OTP reset flow.
+"Login" CTA button — disabled until both fields are populated.
+"Register" section (Admin-only flow): Name, Email, Phone, Role (dropdown), Password, Confirm Password.
+Logic:
+On login, backend validates credentials and returns a JWT token with the user's role encoded.
+The frontend router uses the role to determine which sidebar navigation items are visible.
+Failed login after 5 attempts: account temporarily locked for 15 minutes (shown with a countdown timer).
+Page 2: Command Center (Main Dashboard)
+The first screen after login. An "at-a-glance" operational overview. Content adapts slightly based on role — Financial Analysts see cost KPIs, Safety Officers see compliance alerts.
+KPI Cards (top row):
+Active Fleet: Active Fleet
+Maintenance Alerts: 
+Utilization Rate: 
+Pending Cargo: 
+(Each card is a clickable widget that deep-links to the relevant module.)
+Trip Summary Table:
+Columns: Trip ID, Vehicle, Driver, Origin, Destination, Status (color-coded pill), ETA.
+Default sorted by most recent. Paginated at 20 rows.
+Filter Bar:
+Vehicle Type: All / Truck / Van / Bike.
+Status: All / On Trip / Available / In Shop.
+Region (if multi-depot): All / Depot A / Depot B.
+Page 3: Vehicle Registry (Asset Management)
+The master record of every physical vehicle the company owns. Acts as the source of truth for all dispatching and maintenance logic.
+Data Table Columns:
+ID, Name/Model, License Plate, Year, Type (Truck/Van/Bike), Max Capacity (kg), Odometer (km), Status (pill: Available / On Trip / In Shop / Retired).
+Add/Edit Vehicle Form (side drawer):
+License Plate (unique, validated for duplicate), Name/Model, Year, Type, Max Load Capacity (kg), Initial Odometer, Acquisition Cost (for ROI calc).
+Logic:
+"Out of Service" toggle: moves vehicle to "Retired" status. Retired vehicles are hidden from dispatch.
+"In Shop" status is set automatically by the Maintenance module — Fleet Manager cannot manually set this without creating a service log entry.
+Page 4: Trip Dispatcher & Management
+The operational heart of FleetFlow. Manages the full lifecycle of every delivery.
+Trip List Table Columns:
+Trip ID, Fleet Type, Origin, Destination, Assigned Driver, Status, Created Date.
+New Trip Form (modal or side drawer):
+Select Vehicle: only shows Available vehicles. Capacity displayed next to vehicle name.
+Cargo Weight (kg): required input. Real-time validation — if entry exceeds vehicle capacity, a red warning appears and Submit is blocked.
+Select Driver: only shows On Duty drivers with a valid license for the selected vehicle type.
+Origin Address (text or map pin).
+Destination Address (text or map pin).
+Estimated Fuel Cost (auto-calculated based on distance estimate × average cost/L, or manual override).
+"Confirm & Dispatch" button: sets both Vehicle and Driver status to "On Trip."
+Trip Lifecycle:
+Draft: saved but not yet dispatched.
+Dispatched: vehicle and driver locked, in transit.
+Completed: driver marks done, prompts for final odometer reading. Status reverts to Available.
+Cancelled: vehicle and driver released back to Available pool.
+Page 5: Maintenance & Service Logs
+Tracks all preventative and reactive vehicle health events. Every log entry has a direct effect on vehicle availability.
+Service Log Table Columns:
+Log ID, Vehicle, Service/Issue Type, Technician/Vendor, Date, Cost, Status (Open / Closed).
+New Service Entry Form:
+Vehicle (dropdown — includes all vehicles, including those currently Available).
+Service Type: dropdown (Oil Change, Tire Replacement, Engine Repair, Brake Service, Other).
+Description (free text).
+Date, Cost (₹ or configured currency).
+Technician Name / Service Center.
+Logic:
+Upon form submission, the linked vehicle's status is automatically set to "In Shop."
+The vehicle disappears from the Dispatcher's vehicle selection pool immediately.
+When the Fleet Manager marks a service log as "Closed," the vehicle status reverts to "Available."
+Maintenance costs are pulled into the Financial Analytics module for ROI calculations.
+Page 6: Expense & Fuel Logging
+The financial ledger for every asset. Records all fuel fills and operational expenses linked to a specific vehicle and trip.
+Fuel/Expense Log Table Columns:
+Trip ID, Driver, Distance (km), Fuel (L), Cost per L, Total Fuel Cost, Additional Expenses, Grand Total.
+Add Expense Form:
+Trip ID (auto-populates vehicle and driver), Driver (auto-filled), Distance Covered (km), Liters Filled, Cost per Liter, Misc Expenses, Notes.
+Calculated Fields (auto-generated, non-editable):
+Total Fuel Cost = Liters × Cost per Liter.
+Total Operational Cost (per Vehicle) = Sum of all Fuel Costs + Sum of all Maintenance Costs for that Vehicle ID.
+Page 7: Driver Performance & Safety Profiles
+Manages the human side of the fleet. Ensures legal compliance and tracks individual driver performance over time.
+Driver List Table Columns:
+Name, License Number, License Expiry, Trip Count, Completion Rate (%), Safety Score (0–10), Duty Status (pill).
+Add/Edit Driver Form:
+Full Name, License Number, License Expiry Date, Vehicle Category Clearances (multi-select: Truck / Van / Bike), Phone, Emergency Contact.
+Logic & Rules:
+License Expiry Watch: system automatically flags drivers whose license expires within 30 days (yellow warning).
+License Expired: driver is automatically blocked from new trip assignments (red badge). Safety Lock is enforced globally.
+Duty Status Toggle: On Duty / Off Duty / Suspended. Suspended drivers are blocked from dispatch regardless of license validity.
+Performance Scores: derived from Trip Completion Rate and reported incidents. Safety Officers can manually adjust scores with a logged reason.
+Page 8: Operational Analytics & Financial Reports
+The data intelligence center of FleetFlow. Synthesizes data from all other modules into visual dashboards and exportable reports.
+Dashboard Widgets:
+Total Fuel Spend (current month): large KPI tile.
+Fleet Utilization Rate: % and trend arrow (vs. last month).
+Fuel Efficiency Trend Chart: line graph, km/L per vehicle over last 6 months.
+Top 5 Cost Vehicles: horizontal bar chart showing vehicles with highest operational spend.
+Financial Summary Table (by month): columns for Revenue, Fuel Cost, Maintenance Cost, Net Profit.
+Key Metrics:
+Fuel Efficiency: Total km driven ÷ Total liters consumed, per vehicle.
+Vehicle ROI: (Revenue − (Maintenance + Fuel)) ÷ Acquisition Cost. Displayed as a percentage.
+Vehicle Value Score: highlights vehicles that are generating strong returns vs. dead weight.
+Idle Fleet Alert: flags vehicles that haven't been assigned a trip in the past 14 days.
+Exports:
+One-click CSV export: full raw data tables for any module.
+One-click PDF export: formatted monthly summary with charts (for board-level reporting).
+5. Business Logic & Automated Workflows
+5.1 Core Validation Rules
+Rule Name
+Trigger Condition
+System Action
+Cargo Overload Block
+CargoWeight > Vehicle MaxCapacity
+Block trip creation. Show red error: "Load exceeds vehicle capacity."
+License Expired Block
+Driver License Expiry < Today
+Driver removed from dispatch pool. Red badge on profile.
+License Expiry Warning
+License Expiry < Today + 30 days
+Yellow warning flag on driver profile and dashboard.
+Maintenance Auto-Lock
+New service log created for vehicle
+Vehicle status → In Shop. Hidden from dispatcher.
+Maintenance Unlock
+Service log marked Closed
+Vehicle status → Available. Visible in dispatcher.
+Trip Dispatch Lock
+Trip status = Dispatched
+Vehicle + Driver status → On Trip. Both hidden from new trips.
+Trip Completion Unlock
+Trip marked Completed
+Vehicle + Driver → Available. Odometer updated.
+Suspended Driver Block
+Driver status = Suspended
+Driver removed from dispatch pool regardless of license.
+Retired Vehicle Block
+Vehicle status = Retired
+Vehicle hidden from all dispatch, maintenance, and fuel logs.
+5.2 End-to-End Workflow Example
+The following illustrates the complete lifecycle for a single delivery:
+Fleet Manager adds Van-05 (500 kg capacity, ₹8,00,000 acquisition cost). Status: Available.
+Safety Officer adds driver Alex (License valid, Van category cleared). Status: On Duty.
+Dispatcher creates a trip: Van-05 + Alex, 450 kg cargo. System checks: 450 < 500 — PASS. Both set to On Trip.
+Alex completes the delivery. Marks trip "Completed," enters final odometer. Both revert to Available.
+Fleet Manager logs an "Oil Change" for Van-05. Van-05 → In Shop. Removed from dispatcher pool.
+Fleet Manager closes the service log. Van-05 → Available again.
+Financial Analyst logs fuel fill: 40L at ₹95/L = ₹3,800 for that trip. System updates Van-05's Cost-per-km.
+Analyst views Analytics page — Van-05 ROI calculated and displayed.
+6. UI Design System & Guidelines
+6.1 Design Philosophy
+FleetFlow's interface follows a "utility-first" design philosophy: information density is prioritized over decoration, but visual hierarchy is used deliberately to guide attention. The design language is professional and industrial — suited for logistics operations centers.
+6.2 Layout Structure
+Global Shell:
+Left Sidebar (fixed, 240px wide): role-filtered navigation links with icon + label. Collapsible to 64px icon-only mode.
+Top Bar (56px): "FleetFlow" logo, page title breadcrumb, global search bar, notifications bell, and user avatar with role badge.
+Main Content Area: full-width minus sidebar. White background. Max content width: 1440px centered.
+6.3 Color System
+Token Name
+Hex Value
+Usage
+Primary Blue
+#1E3A5F
+Sidebar background, main headings, primary CTA buttons
+Accent Blue
+#2980B9
+Links, active states, chart highlights, table headers
+Success Green
+#27AE60
+"Available" status pills, positive KPIs, "Completed" trip badges
+Warning Amber
+#F39C12
+License expiry warnings, maintenance alerts, "In Shop" badges
+Danger Red
+#E74C3C
+Validation errors, overload warnings, expired license badges
+Neutral Gray
+#ECF0F1
+Page backgrounds, table row alternates, disabled states
+Dark Text
+#2C3E50
+All body text, table content, form labels
+White
+#FFFFFF
+Cards, modals, form backgrounds, sidebar text
+6.4 Typography
+Font Family: Inter (primary), system-ui (fallback). Monospaced: JetBrains Mono for IDs, license plates, and numeric data.
+H1 Page Titles: 28px, Bold, Primary Blue.
+H2 Section Headers: 20px, SemiBold, Accent Blue.
+Body Text: 14px, Regular, Dark Text (#2C3E50).
+Table Data: 13px, Regular. Table Headers: 13px, SemiBold, White on Primary Blue.
+Status Pills: 11px, Bold, uppercase, with matching background tint.
+6.5 Component Library
+Status Pills:
+Available: green background (#D5F5E3), green text (#1E8449).
+On Trip: blue background (#D6EAF8), blue text (#1A5276).
+In Shop: amber background (#FDEBD0), amber text (#784212).
+Retired: gray background (#EAECEE), gray text (#717D7E).
+Suspended: red background (#FADBD8), red text (#922B21).
+Data Tables:
+Alternating row shading (white / #F2F4F7). Hover state: light blue highlight (#EBF5FB).
+Sticky header row. Column sorting on click (asc/desc toggle with arrow icon).
+Pagination: 20 rows default, configurable to 50 or 100.
+Row-level action buttons: Edit (pencil icon), View (eye icon), Delete (trash icon, with confirmation modal).
+Forms:
+Inputs: 40px height, 4px border radius, #BDC3C7 border, #2980B9 focus ring.
+Validation errors appear inline below the field in red (#E74C3C) with an error icon.
+Dropdowns only show valid options (e.g., only Available vehicles in trip form).
+Submit buttons are disabled (grayed out) until all required fields pass validation.
+Modals & Drawers:
+Forms for adding/editing records open in a right-side drawer (480px wide) to preserve table context.
+Destructive actions (delete, retire) open a centered confirmation modal.
+6.6 Navigation (Sidebar by Role)
+Nav Item
+Admin
+Fleet Mgr
+Dispatcher
+Safety Ofcr
+Fin. Analyst
+Dashboard
+✓
+✓
+✓
+✓
+✓
+Vehicle Registry
+✓
+✓
+✓ (read)
+✓ (read)
+✓ (read)
+Trip Dispatcher
+✓
+✓ (read)
+✓
+✓ (read)
+✓ (read)
+Maintenance Logs
+✓
+✓
+—
+✓ (read)
+✓ (read)
+Expense & Fuel Log
+✓
+✓ (read)
+—
+—
+✓
+Driver Profiles
+✓
+✓ (read)
+✓ (read)
+✓
+—
+Analytics & Reports
+✓
+✓
+—
+✓ (export)
+✓
+User Management
+✓
+—
+—
+—
+—
+Settings
+✓
+—
+—
+—
+—
+7. Technical Requirements
+7.1 Frontend
+Framework: React.js (with TypeScript) or Next.js for SSR capability.
+State Management: Redux Toolkit or Zustand for global vehicle/driver availability state.
+UI Component Library: Tailwind CSS + shadcn/ui or Ant Design Pro (data-table-optimized).
+Charting: Recharts or Chart.js for analytics visualizations.
+Role-based routing: protected routes check JWT role claim; redirect unauthorized access to a 403 page.
+Responsive design: fully functional from 1024px+ (desktop/tablet). Mobile is a read-only companion view.
+7.2 Backend
+Runtime: Node.js with Express.js or Python with FastAPI / Django REST Framework.
+Authentication: JWT with refresh tokens. Tokens encode user ID + role. Expiry: 8 hours (access), 30 days (refresh).
+Real-time State: WebSocket (Socket.io) or Server-Sent Events (SSE) for live dashboard updates — vehicle status changes propagate instantly to all active sessions.
+Business Rule Engine: middleware layer validates cargo weight, license validity, and vehicle status before any trip creation is persisted.
+Background Jobs: cron job runs daily to check and flag upcoming license expiries.
+7.3 Database
+Type: PostgreSQL (relational, for strong foreign-key integrity between Vehicles, Trips, Drivers, Expenses).
+Key Tables: users, vehicles, drivers, trips, maintenance_logs, fuel_expenses, safety_scores.
+All expenses and trips are linked to a vehicle_id and trip_id as foreign keys — enabling precise per-vehicle cost aggregations.
+Soft deletes: records are never hard-deleted — they are flagged with deleted_at timestamps to preserve audit history.
+7.4 Security
+All API endpoints require a valid JWT. Role is verified server-side on every request — client-side role checks are a UX convenience only.
+Input sanitization and parameterized queries to prevent SQL injection.
+HTTPS enforced. CORS restricted to known frontend domains.
+Rate limiting on login endpoint: max 5 attempts per 15 minutes per IP.
+Audit log: every create/update/delete action is written to an immutable audit_logs table with user_id, action, entity, timestamp.
+8. Future Scope (Post-MVP)
+GPS Live Tracking: real-time vehicle location on a map overlay, integrated via Google Maps API or OpenStreetMap.
+Mobile App (Driver-Facing): native iOS/Android app for drivers to accept trips, update status, and submit odometer readings via photo.
+Automated Maintenance Scheduling: ML model predicts next service date based on km driven since last service and historical patterns.
+Multi-Depot Support: segregate fleets by depot/region with region-scoped dashboards and analytics.
+Third-party Integrations: accounting software (Tally, QuickBooks), HR systems for driver payroll sync.
+Customer Portal: external view for clients to track their shipments in real time.
+9. Glossary
+Term
+Definition
+RBAC
+Role-Based Access Control — permissions are granted based on user role, not individual user settings.
+KPI
+Key Performance Indicator — a measurable value used to evaluate operational success.
+In Shop
+Vehicle status indicating it is currently undergoing maintenance and unavailable for dispatch.
+On Trip
+Status for both vehicles and drivers currently engaged in an active delivery.
+Safety Score
+A numerical rating (0–10) assigned to a driver based on trip completion rate and incident history.
+Max Load Capacity
+The maximum cargo weight (in kg or tons) a vehicle can legally and safely carry.
+Odometer
+The cumulative distance (in km) a vehicle has traveled, used for maintenance scheduling and cost-per-km calculations.
+Vehicle ROI
+Return on Investment = (Revenue − Operational Costs) ÷ Acquisition Cost. Indicates asset profitability.
+Fuel Efficiency
+km per liter — how far a vehicle travels on one liter of fuel.
+JWT
+JSON Web Token — a secure, compact method for transmitting user identity and role claims between frontend and backend.
+End of Document
+FleetFlow PRD v1.0  |  Confidential  |  February 2026

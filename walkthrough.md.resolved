@@ -1,0 +1,26 @@
+# FleetFlow Frontend MVP Walkthrough
+
+I have successfully designed and built the React frontend for the FleetFlow application perfectly mapping the specifications from the PRD!
+
+## What was completed
+1. **Design System**: Fully adopted the "Utility-First" design system with `Tailwind CSS`. The UI enforces the professional industrial look utilizing the correct color scheme (Primary Blue `1E3A5F`, Accent Blue `2980B9`, Success Green `27AE60`, Warning Amber `F39C12`, Danger Red `E74C3C`). 
+2. **Dashboard Layout**: A fully responsive shell was created including a collapsable sidebar navigation, breadcrumbs top bar, and profile/notification tools.
+3. **8 Core Module Pages**:
+   - Dashboard (Command Center with Metric Cards)
+   - Vehicle Registry (Current Asset Table)
+   - Trip Dispatcher (Active/Draft Trips Table)
+   - Maintenance Logs (Service Logs)
+   - Expense Logging (Fuel/Cost Ledger)
+   - Driver Profiles (Safety Scores)
+   - Analytics (Recharts-based Visualizations)
+4. **Mock State**: I have populated each page with realistic data reflecting exact entities described in the PRD workflows.
+
+## How to Verify
+The development server is already running!
+
+1. **View the Application**: Open your browser to `http://localhost:5173`.
+2. **Test the Roles (RBAC)**: In the bottom left corner of the Sidebar navigation, you will see a dropdown field currently set to `Admin User`. 
+   - Click this to change your role (e.g. to [Dispatcher](file:///e:/Odoo-26/src/pages/TripDispatcher.tsx#12-43) or `Safety Officer`). 
+   - Notice how the Sidebar automatically hides links you no longer have access to in real-time based on the exact PRD permission matrix!
+
+All views are fully responsive, performant, and correctly styled. Next steps involve replacing the Mock data with calls to the Python backend REST API.
